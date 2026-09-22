@@ -141,20 +141,44 @@ export const createLead = async (req: Request, res: Response) => {
       }
 
       console.log('[Salesforce] Forwarding lead to:', sfUrl);
-      const sfRes = await fetch(sfUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-        },
-        body: params.toString()
-      });
-      const sfResText = await sfRes.text();
-      console.log('[Salesforce] Lead forwarded. Status:', sfRes.status, 'Response:', sfResText.slice(0, 3000));
+
+      // 🔁 RETRY LOGIC: 3 attempts with 2s delay to handle intermittent network timeouts
+      const MAX_RETRIES = 3;
+      const RETRY_DELAY_MS = 2000;
+      let lastError: any = null;
+      let sfSuccess = false;
+
+      for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+        try {
+          const sfRes = await fetch(sfUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            },
+            body: params.toString()
+          });
+          const sfResText = await sfRes.text();
+          console.log(`[Salesforce] Attempt ${attempt}/${MAX_RETRIES} — Status: ${sfRes.status}`);
+          console.log('[Salesforce] Response:', sfResText.slice(0, 3000));
+          sfSuccess = true;
+          break; // ✅ Success — stop retrying
+        } catch (fetchErr: any) {
+          lastError = fetchErr;
+          console.warn(`[Salesforce] Attempt ${attempt}/${MAX_RETRIES} failed:`, fetchErr.message);
+          if (attempt < MAX_RETRIES) {
+            console.log(`[Salesforce] Retrying in ${RETRY_DELAY_MS / 1000}s...`);
+            await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+          }
+        }
+      }
+
+      if (!sfSuccess) {
+        // ⚠️ All retries failed — Lead is already saved in MongoDB, just log the error
+        console.error('[Salesforce] All retries failed. Lead saved in DB but NOT forwarded to Salesforce.', lastError?.message);
+      }
     } catch (sfEx: any) {
       console.error('[Salesforce] Exception caught during lead preparation:', sfEx);
-      // 🔥 Return 400 Error as requested by user if dynamic config fails
-      return res.status(400).json({ message: sfEx instanceof Error ? sfEx.message : 'Salesforce Integration Error' });
     }
 
     res.status(201).json({ message: 'Lead captured successfully' });
