@@ -33,9 +33,6 @@ services:
       - SALESFORCE_DEBUG=1
     volumes:
       - uploads-data:/app/public/uploads
-    dns:
-      - 8.8.8.8
-      - 1.1.1.1
     restart: unless-stopped
 
   # ---- Frontend (Vite + React) ----
@@ -56,9 +53,6 @@ services:
       - VITE_HMR_CLIENT_PORT=443
       - VITE_API_URL=/api
       - VITE_API_PROXY_TARGET=http://server:5011
-    dns:
-      - 8.8.8.8
-      - 1.1.1.1
     restart: unless-stopped
 
 volumes:
