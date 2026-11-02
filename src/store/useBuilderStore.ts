@@ -7,23 +7,37 @@ const ensureThankYouSection = (page: PageData): PageData => {
   const hasHero = page.sections.some((section) => section.type === 'hero');
   const nonThankYouSections = page.sections.filter((section) => section.type !== 'thank-you');
 
+  const existingThankYou = page.sections.find((section) => section.type === 'thank-you');
+  const resolvedThankYou: Section = existingThankYou
+    ? {
+        ...existingThankYou,
+        content: {
+          ...defaultSections['thank-you'],
+          ...existingThankYou.content,
+          surveyQuestions: existingThankYou.content?.surveyQuestions?.length 
+            ? existingThankYou.content.surveyQuestions 
+            : defaultSections['thank-you'].surveyQuestions,
+        }
+      }
+    : {
+        id: `thank-you-${Date.now().toString(36)}`,
+        type: 'thank-you' as SectionType,
+        order: nonThankYouSections.length,
+        content: { ...defaultSections['thank-you'] },
+        styles: {
+          backgroundColor: '#F7F8FA',
+          textColor: '#111827',
+          headingColor: '#0A2A57',
+          primaryColor: '#E31837',
+          borderColor: '#d1d5db'
+        }
+      };
+
   // Only keep thank-you when hero exists, and always place it as the last section.
   const nextSections = hasHero
     ? [
         ...nonThankYouSections,
-        page.sections.find((section) => section.type === 'thank-you') || {
-          id: `thank-you-${Date.now().toString(36)}`,
-          type: 'thank-you',
-          order: nonThankYouSections.length,
-          content: { ...defaultSections['thank-you'] },
-          styles: {
-            backgroundColor: '#F7F8FA',
-            textColor: '#111827',
-            headingColor: '#0A2A57',
-            primaryColor: '#E31837',
-            borderColor: '#d1d5db'
-          }
-        }
+        resolvedThankYou
       ]
     : nonThankYouSections;
 

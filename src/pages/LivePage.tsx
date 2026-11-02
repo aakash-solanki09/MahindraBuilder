@@ -79,7 +79,7 @@ const LivePage: React.FC = () => {
 
       const storedUTM = getStoredUTMParams();
 
-      await api.post('/leads', {
+      const res = await api.post('/leads', {
         ...formDataObj,
         ...storedUTM,
         sourcePageName: resolvedName,
@@ -88,7 +88,17 @@ const LivePage: React.FC = () => {
         pageId: page?._id,
       });
 
-      navigate(`/${currentSlug}/thank-you${location.search || ''}`);
+      const createdLeadId = res?.data?.leadId || '';
+      if (createdLeadId) {
+        sessionStorage.setItem('lastLeadId', createdLeadId);
+      }
+
+      const queryParams = new URLSearchParams(location.search);
+      if (createdLeadId) {
+        queryParams.set('leadId', createdLeadId);
+      }
+      const queryString = queryParams.toString();
+      navigate(`/${currentSlug}/thank-you${queryString ? `?${queryString}` : ''}`);
     } catch (err) {
       console.error('Error submitting lead:', err);
       alert('Error submitting form. Please try again.');

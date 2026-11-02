@@ -23,6 +23,7 @@ import {
   BarChart3,
   Settings,
   Download,
+  CheckCircle,
   X
 } from 'lucide-react';
 import api from '../lib/api';
@@ -351,7 +352,7 @@ const AdminDashboard: React.FC = () => {
     const baseHeaders = ['Name', 'Email', 'Phone', 'Source Page', 'Submitted At'];
     
     // Internal keys that are either part of baseHeaders or strictly MongoDB internals
-    const ignoreKeys = ['_id', '__v', 'updatedAt', 'sourcePageSlug', 'sourcePageName', 'createdAt', 'name', 'email', 'phone'];
+    const ignoreKeys = ['_id', '__v', 'updatedAt', 'sourcePageSlug', 'sourcePageName', 'createdAt', 'name', 'email', 'phone', 'surveyAnswers', 'surveyCompleted', 'surveyCompletedAt'];
 
     // Find all custom keys across all leads
     const customKeys = new Set<string>();
@@ -361,6 +362,11 @@ const AdminDashboard: React.FC = () => {
           customKeys.add(key);
         }
       });
+      if (lead.surveyAnswers && typeof lead.surveyAnswers === 'object') {
+        Object.keys(lead.surveyAnswers).forEach(qKey => {
+          customKeys.add(qKey);
+        });
+      }
     });
 
     const dynamicKeysArray = Array.from(customKeys);
@@ -379,7 +385,9 @@ const AdminDashboard: React.FC = () => {
       ];
 
       const dynamicRow = dynamicKeysArray.map(key => {
-         const val = lead[key];
+         const val = (lead.surveyAnswers && typeof lead.surveyAnswers === 'object' && lead.surveyAnswers[key] !== undefined)
+           ? lead.surveyAnswers[key]
+           : lead[key];
          return (val === undefined || val === null || val === '') ? '-' : String(val);
       });
       return [...baseRow, ...dynamicRow];
@@ -967,6 +975,12 @@ const AdminDashboard: React.FC = () => {
                           </td>
                           <td className="px-6 py-4 text-gray-700 max-w-[280px]">
                             <p className="line-clamp-2">{lead.message || lead.needs || '-'}</p>
+                            {lead.surveyCompleted && (
+                              <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
+                                <CheckCircle className="w-3 h-3 text-green-600" />
+                                Survey Completed
+                              </span>
+                            )}
                           </td>
                           <td className="px-6 py-4">
                             <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-mahindra-red border border-red-100">
@@ -1418,15 +1432,54 @@ const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
+              {/* Post-Submission Survey / Additional Requirements */}
+              {selectedInquiry.surveyAnswers && typeof selectedInquiry.surveyAnswers === 'object' && Object.keys(selectedInquiry.surveyAnswers).length > 0 && (
+                <div className="bg-red-50/20 border border-[#0A2A57]/20 rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between border-b border-gray-150 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
+                      <h4 className="text-xs font-bold text-[#0A2A57] uppercase tracking-wider">Thank You Survey / Additional Details</h4>
+                    </div>
+                    <span className="text-[10px] font-bold bg-green-100 text-green-800 px-2.5 py-0.5 rounded-full border border-green-200">
+                      ✓ Completed
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-1">
+                    {Object.entries(selectedInquiry.surveyAnswers).map(([question, answer]) => (
+                      <div key={question} className="p-3 bg-white rounded-xl border border-gray-200/80 shadow-sm min-w-0">
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 break-words">
+                          {question}
+                        </label>
+                        <p className="text-sm font-bold text-[#0A2A57] break-words">
+                          {String(answer)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Extra Form Fields */}
               {Object.entries(selectedInquiry)
-                .filter(([k]) => !['_id', 'name', 'email', 'phone', 'message', 'needs', 'sourcePageName', 'sourcePageSlug', 'sourcePath', 'createdAt', 'updatedAt', '__v'].includes(k))
+                .filter(([k]) => ![
+                  '_id', 'name', 'email', 'phone', 'message', 'needs', 
+                  'sourcePageName', 'sourcePageSlug', 'sourcePath', 
+                  'createdAt', 'updatedAt', '__v', 
+                  'surveyAnswers', 'surveyCompleted', 'surveyCompletedAt',
+                  ...Object.keys(selectedInquiry.surveyAnswers || {})
+                ].includes(k))
                 .length > 0 && (
                   <div className="bg-gray-50/50 border border-gray-200 rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-3 sm:space-y-4">
                     <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Additional Form Data</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       {Object.entries(selectedInquiry)
-                        .filter(([k]) => !['_id', 'name', 'email', 'phone', 'message', 'needs', 'sourcePageName', 'sourcePageSlug', 'sourcePath', 'createdAt', 'updatedAt', '__v'].includes(k))
+                        .filter(([k]) => ![
+                          '_id', 'name', 'email', 'phone', 'message', 'needs', 
+                          'sourcePageName', 'sourcePageSlug', 'sourcePath', 
+                          'createdAt', 'updatedAt', '__v', 
+                          'surveyAnswers', 'surveyCompleted', 'surveyCompletedAt',
+                          ...Object.keys(selectedInquiry.surveyAnswers || {})
+                        ].includes(k))
                         .map(([key, val]) => (
                           <div key={key} className="min-w-0">
                             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5 break-all">{getLabel(key)}</label>

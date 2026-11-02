@@ -12,6 +12,9 @@ const leadSchema = new mongoose.Schema({
   sourcePageName: String,
   sourcePageSlug: String,
   sourcePath: String,
+  surveyAnswers: { type: mongoose.Schema.Types.Mixed, default: {} },
+  surveyCompleted: { type: Boolean, default: false },
+  surveyCompletedAt: Date,
 }, { timestamps: true, strict: false });
 
 export const Lead = mongoose.model('Lead', leadSchema);

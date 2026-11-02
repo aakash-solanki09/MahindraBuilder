@@ -162,7 +162,7 @@ const Hero: React.FC<HeroProps> = ({
     // Use page-specific Salesforce config if available
     const sfConfig = (content as any).salesforce || {};
 
-    await api.post('/leads', {
+    const res = await api.post('/leads', {
       ...finalFormData,
       ...storedUTM,
       _fieldMap: salesforceFieldMap,   // Dynamic field mapping for server
@@ -173,6 +173,7 @@ const Hero: React.FC<HeroProps> = ({
       sourcePath: location.pathname,
       pageId: page?._id
     });
+    return res.data;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -311,18 +312,27 @@ const Hero: React.FC<HeroProps> = ({
 
       setLoading(true);
       try {
-        await submitLeadData();
+        const leadRes = await submitLeadData();
+        const createdLeadId = leadRes?.leadId || '';
+        if (createdLeadId) {
+          sessionStorage.setItem('lastLeadId', createdLeadId);
+        }
         setFormData({});
         setOtp('');
         setOtpVerified(false);
         setOtpSent(false);
 
-        // Redirect to thank-you page
+        // Redirect to thank-you page with leadId
         const isPreview = slug === 'preview' || location.pathname.includes('/preview');
         const resolvedSlug = isPreview 
           ? (page?.slug && page.slug !== 'preview' ? page.slug : 'mahindralogistic') 
           : (slug || page?.slug || 'mahindralogistic');
-        navigate(`/${resolvedSlug}/thank-you${location.search || ''}`);
+        const queryParams = new URLSearchParams(location.search);
+        if (createdLeadId) {
+          queryParams.set('leadId', createdLeadId);
+        }
+        const queryString = queryParams.toString();
+        navigate(`/${resolvedSlug}/thank-you${queryString ? `?${queryString}` : ''}`);
       } catch (err: any) {
         console.error(err);
         alert(err?.response?.data?.message || err?.message || 'Error sending inquiry');

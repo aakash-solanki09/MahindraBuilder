@@ -113,6 +113,37 @@ export interface HeroContent {
   };
 }
 
+export interface SurveyQuestion {
+  id: string;
+  question: string;
+  type: 'radio' | 'select' | 'text';
+  options?: string[];
+  placeholder?: string;
+  required?: boolean;
+}
+
+export interface ThankYouContent {
+  heading?: string;
+  title?: string;
+  message?: string;
+  buttonText?: string;
+  surveyTitle?: string;
+  surveySubtitle?: string;
+  surveyQuestions?: SurveyQuestion[];
+  headingColor?: string;
+  headingBgColor?: string;
+  headingBorderColor?: string;
+  titleColor?: string;
+  titleBgColor?: string;
+  titleBorderColor?: string;
+  messageColor?: string;
+  messageBgColor?: string;
+  messageBorderColor?: string;
+  buttonTextColor?: string;
+  buttonTextBgColor?: string;
+  buttonTextBorderColor?: string;
+}
+
 export interface Section {
   id: string;
   type: SectionType;

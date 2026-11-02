@@ -138,9 +138,14 @@ const AdminLeads: React.FC = () => {
                       </td>
                       <td className="px-4 py-3 text-gray-700">
                         <div>{lead.message || lead.needs || '-'}</div>
+                        {lead.surveyCompleted && (
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
+                            ✓ Survey Completed
+                          </span>
+                        )}
                         <div className="mt-2 text-xs text-gray-500">
                           {Object.entries(lead)
-                            .filter(([k]) => !['_id', 'name', 'email', 'phone', 'message', 'needs', 'sourcePageName', 'sourcePageSlug', 'sourcePath', 'createdAt', 'updatedAt', '__v'].includes(k))
+                            .filter(([k]) => !['_id', 'name', 'email', 'phone', 'message', 'needs', 'sourcePageName', 'sourcePageSlug', 'sourcePath', 'createdAt', 'updatedAt', '__v', 'surveyAnswers', 'surveyCompleted', 'surveyCompletedAt'].includes(k))
                             .slice(0, 6)
                             .map(([k, v]) => `${k}: ${String(v)}`)
                             .join(' | ') || 'No extra fields'}

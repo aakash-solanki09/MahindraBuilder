@@ -152,6 +152,8 @@ const PropertyEditor: React.FC<PropertyEditorProps> = ({
               .concat(
                 selectedSection?.type === 'hero' 
                   ? ['formTitle', 'formFields', 'salesforce'].filter(k => !Object.keys(selectedSection.content).includes(k)) 
+                  : selectedSection?.type === 'thank-you'
+                    ? ['surveyTitle', 'surveySubtitle', 'surveyQuestions'].filter(k => !Object.keys(selectedSection.content).includes(k))
                   : selectedSection?.type === 'navbar'
                     ? ['logoImage', 'links'].filter(k => !Object.keys(selectedSection.content).includes(k))
                     : selectedSection?.type === 'case-studies'
@@ -172,7 +174,7 @@ const PropertyEditor: React.FC<PropertyEditorProps> = ({
                   return null;
                 }
 
-                const value = selectedSection.content[key] || (key === 'formFields' ? [] : (key === 'formTitle' ? 'Get a Free Quote' : (key === 'salesforce' ? {} : '')));
+                const value = selectedSection.content[key] || (key === 'formFields' || key === 'surveyQuestions' ? [] : (key === 'formTitle' ? 'Get a Free Quote' : (key === 'salesforce' ? {} : '')));
                 const isList = Array.isArray(value);
                 const isLockedHeroFormFields = selectedSection?.type === 'hero' && key === 'formFields';
 
@@ -258,6 +260,8 @@ const PropertyEditor: React.FC<PropertyEditorProps> = ({
                               let defaultItem: any = { title: 'New Item', description: '' };
                               if (key === 'formFields') {
                                 defaultItem = { name: `field_${value.length + 1}`, label: 'New Field', placeholder: 'Enter value', type: 'text', required: true, salesforceFieldId: '' };
+                              } else if (key === 'surveyQuestions') {
+                                defaultItem = { id: `q_${Date.now()}`, question: 'New Question', type: 'radio', options: ['Option 1', 'Option 2', 'Option 3'] };
                               } else if (key === 'stats' || key === 'counters') {
                                 defaultItem = { label: 'New Stat', value: '100+', color: '#ed1c24' };
                               } else if (key === 'cards' || key === 'features') {
@@ -557,6 +561,58 @@ const PropertyEditor: React.FC<PropertyEditorProps> = ({
                                     />
                                   </div>
                                 )}
+                              </div>
+                            ) : key === 'surveyQuestions' ? (
+                              <div className="grid grid-cols-1 gap-2.5">
+                                <div className="space-y-1">
+                                  <label className="text-[8px] font-black text-gray-400 uppercase">Question Text</label>
+                                  <input
+                                    type="text"
+                                    placeholder="e.g. Expected Service Frequency"
+                                    value={item.question || ''}
+                                    onChange={(e) => {
+                                      const newList = [...value];
+                                      newList[idx] = { ...newList[idx], question: e.target.value };
+                                      updateSectionContent(selectedSection.id, { [key]: newList });
+                                    }}
+                                    className="w-full p-2 text-xs border rounded-lg focus:border-mahindra-red outline-none bg-white font-medium"
+                                  />
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  <div className="space-y-1">
+                                    <label className="text-[8px] font-black text-gray-400 uppercase">Input Type</label>
+                                    <select
+                                      value={item.type || 'radio'}
+                                      onChange={(e) => {
+                                        const newList = [...value];
+                                        newList[idx] = { ...newList[idx], type: e.target.value };
+                                        updateSectionContent(selectedSection.id, { [key]: newList });
+                                      }}
+                                      className="w-full p-2 text-xs border rounded-lg focus:border-mahindra-red outline-none bg-white"
+                                    >
+                                      <option value="radio">Radio Buttons (Single Choice)</option>
+                                      <option value="select">Dropdown Select</option>
+                                      <option value="text">Text Box (Custom Typing)</option>
+                                    </select>
+                                  </div>
+                                  {(item.type === 'radio' || item.type === 'select' || !item.type) && (
+                                    <div className="space-y-1">
+                                      <label className="text-[8px] font-black text-gray-400 uppercase">Options (Comma separated)</label>
+                                      <input
+                                        type="text"
+                                        placeholder="e.g. Daily, Weekly, Monthly"
+                                        value={Array.isArray(item.options) ? item.options.join(', ') : (item.options || '')}
+                                        onChange={(e) => {
+                                          const newList = [...value];
+                                          const opts = e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean);
+                                          newList[idx] = { ...newList[idx], options: opts };
+                                          updateSectionContent(selectedSection.id, { [key]: newList });
+                                        }}
+                                        className="w-full p-2 text-xs border rounded-lg focus:border-mahindra-red outline-none bg-white"
+                                      />
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             ) : (
                               <>

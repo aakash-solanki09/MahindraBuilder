@@ -30,7 +30,41 @@ export const defaultSections: Record<SectionType, any> = {
     heading: 'Connect With Us',
     title: 'Thank You!',
     message: 'Thank you for your interest! We will get in touch with you shortly.',
-    buttonText: 'Back to Landing Page'
+    buttonText: 'Back to Landing Page',
+    surveyTitle: 'Tell Us More About Your Requirement (Optional)',
+    surveySubtitle: 'Help us customize the best logistics solution for your business.',
+    surveyQuestions: [
+      {
+        id: 'monthlyShipments',
+        question: 'Average number of shipments per month',
+        type: 'radio',
+        options: ['0–10', '10–50', '50–100', '100+']
+      },
+      {
+        id: 'cargoType',
+        question: 'Shipment Type / Cargo Type',
+        type: 'radio',
+        options: ['Part Truck Load (PTL)', 'Full Truck Load (FTL)', 'Both']
+      },
+      {
+        id: 'shipmentRoutes',
+        question: 'Primary Shipment Routes / Regions',
+        type: 'radio',
+        options: ['Within City', 'Within State', 'Inter-State', 'Pan-India']
+      },
+      {
+        id: 'shipmentWeight',
+        question: 'Average Shipment Weight or Volume',
+        type: 'radio',
+        options: ['<5,000 kg', '5,001–10,000 kg', '10,001–20,000 kg', '20,001+kg']
+      },
+      {
+        id: 'serviceFrequency',
+        question: 'Expected Service Frequency',
+        type: 'radio',
+        options: ['Daily', 'Weekly', 'Monthly', 'On-demand']
+      }
+    ]
   },
   about: { 
     tagline: 'ABOUT LOGISCORE',

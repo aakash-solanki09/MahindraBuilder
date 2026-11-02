@@ -67,17 +67,25 @@ const ThankYouPage: React.FC = () => {
     return page?.sections?.find((section: Section) => section.type === 'thank-you');
   }, [page]);
 
+  const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const leadId = searchParams.get('leadId') || sessionStorage.getItem('lastLeadId') || undefined;
+
   if (loading) {
     return <BrandLoader />;
   }
 
-  const resolvedContent = thankYouSection?.content || {
-    heading: heroContent.thankYouHeading || heroContent.formTitle || 'Connect With Us',
-    title: heroContent.thankYouTitle || 'Thank You!',
+  const resolvedContent = {
+    heading: thankYouSection?.content?.heading || heroContent.thankYouHeading || heroContent.formTitle || 'Connect With Us',
+    title: thankYouSection?.content?.title || heroContent.thankYouTitle || 'Thank You!',
     message:
+      thankYouSection?.content?.message ||
       heroContent.thankYouMessage ||
       'Thank you for your interest! We will get in touch with you shortly.',
-    buttonText: heroContent.thankYouButtonText || 'Back to Landing Page',
+    buttonText: thankYouSection?.content?.buttonText || heroContent.thankYouButtonText || 'Back to Landing Page',
+    surveyTitle: thankYouSection?.content?.surveyTitle,
+    surveySubtitle: thankYouSection?.content?.surveySubtitle,
+    surveyQuestions: thankYouSection?.content?.surveyQuestions,
+    ...thankYouSection?.content,
   };
 
   const resolvedStyles = thankYouSection?.styles || {
@@ -98,6 +106,7 @@ const ThankYouPage: React.FC = () => {
       <ThankYouSection
         content={resolvedContent}
         styles={resolvedStyles}
+        leadId={leadId}
         onPrimaryAction={() => navigate(`/${slug || 'preview'}${location.search || ''}`)}
       />
       {error && (

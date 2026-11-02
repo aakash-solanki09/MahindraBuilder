@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import { Lead } from '../models/Lead';
 
 // Known Salesforce standard fields (always mapped by name)
@@ -157,9 +158,58 @@ export const createLead = async (req: Request, res: Response) => {
       return res.status(400).json({ message: sfEx instanceof Error ? sfEx.message : 'Salesforce Integration Error' });
     }
 
-    res.status(201).json({ message: 'Lead captured successfully' });
+    res.status(201).json({ message: 'Lead captured successfully', leadId: lead._id });
   } catch (err: any) {
     res.status(500).json({ message: err.message });
+  }
+};
+
+export const updateLeadAdditionalDetails = async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+
+    if (!id || typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid inquiry ID' });
+    }
+
+    const { surveyAnswers } = req.body;
+
+    if (!surveyAnswers || typeof surveyAnswers !== 'object') {
+      return res.status(400).json({ message: 'Survey answers payload is required' });
+    }
+
+    const updateFields: Record<string, any> = {
+      surveyAnswers,
+      surveyCompleted: true,
+      surveyCompletedAt: new Date(),
+    };
+
+    // Flatten keys to top-level so export & inquiry tables automatically pick them up
+    for (const [key, val] of Object.entries(surveyAnswers)) {
+      if (!['_id', 'name', 'email', 'phone', 'createdAt', 'updatedAt', '__v'].includes(key)) {
+        updateFields[key] = val;
+      }
+    }
+
+    const updatedLead = await Lead.findByIdAndUpdate(
+      id,
+      { $set: updateFields },
+      { new: true }
+    );
+
+    if (!updatedLead) {
+      return res.status(404).json({ message: 'Inquiry not found' });
+    }
+
+    console.log(`[Survey] Lead ${id} additional details saved successfully. Questions answered: ${Object.keys(surveyAnswers).length}`);
+    return res.json({
+      success: true,
+      message: 'Additional details saved successfully',
+      leadId: updatedLead._id
+    });
+  } catch (err: any) {
+    console.error('[Survey] Error updating additional details:', err);
+    return res.status(500).json({ message: err.message || 'Server error' });
   }
 };
 
