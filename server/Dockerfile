@@ -13,6 +13,7 @@ COPY middleware ./middleware
 COPY models ./models
 COPY routes ./routes
 COPY scripts ./scripts
+COPY utils ./utils
 
 RUN npm run build
 
