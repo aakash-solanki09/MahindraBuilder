@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.git/
+.gitignore
+.env
+.env.*
+*.log
+*.pem
+*.key
+public/uploads/
+Dockerfile*
+render.yaml
+get_paths.*
+paths.json

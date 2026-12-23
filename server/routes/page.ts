@@ -1,17 +1,17 @@
 import express from 'express';
 import * as pageController from '../controllers/pageController';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
 
-// Public routes for rendering live pages
-router.get('/slug/:slug', pageController.getPageBySlug);
+// Public route ONLY for published live pages
 router.get('/published', pageController.getPublishedPage);
 
-// Protected admin routes
-router.get('/', authenticate as any, pageController.getAllPages);
-router.get('/:id', authenticate as any, pageController.getPageById);
-router.post('/', authenticate as any, pageController.createOrUpdatePage);
-router.delete('/:id', authenticate as any, pageController.deletePage);
+// Protected admin routes (including slug preview so unpublished drafts are never public)
+router.get('/slug/:slug', authenticate as any, requireAdmin as any, pageController.getPageBySlug);
+router.get('/', authenticate as any, requireAdmin as any, pageController.getAllPages);
+router.get('/:id', authenticate as any, requireAdmin as any, pageController.getPageById);
+router.post('/', authenticate as any, requireAdmin as any, pageController.createOrUpdatePage);
+router.delete('/:id', authenticate as any, requireAdmin as any, pageController.deletePage);
 
 export default router;

@@ -1,10 +1,10 @@
 services:
-  # ---- Local MongoDB ----
+  # ---- Local MongoDB (localhost only) ----
   mongodb:
     image: mongo:7
     container_name: logistic-local-mongodb
     ports:
-      - "27018:27017"
+      - "127.0.0.1:27018:27017"
     volumes:
       - logistic-local-mongo-data:/data/db
     restart: unless-stopped
@@ -16,7 +16,7 @@ services:
       dockerfile: Dockerfile.dev
     container_name: logistic-local-server
     ports:
-      - "5011:5011"
+      - "127.0.0.1:5011:5011"
     depends_on:
       mongodb:
         condition: service_started
@@ -33,14 +33,16 @@ services:
   client:
     build:
       context: .
-      dockerfile: Dockerfile.client
+      dockerfile: Dockerfile.client.dev
     container_name: logistic-local-client
     ports:
-      - "7001:7001"
+      - "127.0.0.1:7001:7001"
     depends_on:
       - server
     env_file:
       - .env.docker.local
+    environment:
+      - VITE_HOST=0.0.0.0
     volumes:
       - ./src:/app/src
       - ./public:/app/public

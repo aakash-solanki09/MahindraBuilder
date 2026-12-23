@@ -73,6 +73,7 @@ const otpSchema = new mongoose.Schema({
   mobile: { type: String, required: true },
   otp: { type: String, required: true },
   verified: { type: Boolean, default: false },
+  attempts: { type: Number, default: 0 },
   expiresAt: { type: Date, required: true },
 }, { timestamps: true });
 otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
@@ -88,17 +89,25 @@ const migrations = [
     name: '001-ensure-admin-user',
     up: async () => {
       const adminExists = await User.findOne({ role: 'admin' });
-      if (!adminExists) {
-        const hashedPassword = await bcrypt.hash('admin123', 10);
+      if (adminExists) {
+        console.log('  [migration] Admin user already exists, skipping');
+        return;
+      }
+
+      const initEmail = (process.env.INITIAL_ADMIN_EMAIL || '').trim().toLowerCase();
+      const initPassword = process.env.INITIAL_ADMIN_PASSWORD || '';
+
+      if (initEmail && initPassword.length >= 12) {
+        const hashedPassword = await bcrypt.hash(initPassword, 12);
         await User.create({
-          email: 'admin@mahindra.com',
+          email: initEmail,
           password: hashedPassword,
           role: 'admin',
           name: 'Admin User',
         });
-        console.log('  [migration] Default admin created: admin@mahindra.com / admin123');
+        console.log('  [migration] Initial admin created from environment variables');
       } else {
-        console.log('  [migration] Admin user already exists, skipping');
+        console.log('  [migration] No admin exists and INITIAL_ADMIN_EMAIL/INITIAL_ADMIN_PASSWORD (>=12 chars) not set; skipping default admin creation');
       }
     },
   },
